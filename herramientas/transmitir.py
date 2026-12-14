@@ -216,6 +216,17 @@ def dismiss_startup_dialogs():
     return False
 
 
+def dismiss_old_errors():
+    """Cierra avisos de error de un intento anterior, para no confundirlos con uno nuevo."""
+    for alert in find_all("alert", contains="Error"):
+        for b in find_all("push button", "Aceptar"):
+            try:
+                press(b)
+            except Exception:
+                pass
+        break
+
+
 def connection_errors():
     msgs = []
     for alert in find_all("alert", contains="Error"):
@@ -264,6 +275,7 @@ def main():
         return 1
     time.sleep(2)  # que termine de cargar el motor de audio
     dismiss_startup_dialogs()
+    dismiss_old_errors()
 
     if is_checked(item):          # marcado pero quizá sin conectar: apagar y volver a encender
         press(item)
