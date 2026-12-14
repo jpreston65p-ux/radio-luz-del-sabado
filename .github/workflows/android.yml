@@ -1,0 +1,63 @@
+# Compila la APK de Android en GitHub (gratis).
+# DESACTIVADO por ahora: solo se ejecuta si lo lanzas a mano en
+# Actions → "Compilar APK" → "Run workflow".
+# Para que vuelva a compilarse sola, añade debajo de "on:":
+#   push:
+#     branches: [main]
+#     tags: ["v*"]
+name: Compilar APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Poner icono y pantalla de inicio
+        run: cp -r android-res/. android/app/src/main/res/
+
+      - name: Copiar la web a la app
+        run: npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Renombrar APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "mi-radio-${GITHUB_REF_NAME//\//-}.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mi-radio-apk
+          path: mi-radio-*.apk
+
+      - name: Publicar en Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: mi-radio-*.apk
+          prerelease: true

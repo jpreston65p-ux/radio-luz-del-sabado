@@ -1,0 +1,132 @@
+# Luz del Sábado: radio cristiana (versión alfa 0.2)
+
+La radio de la Iglesia de Dios (Séptimo Día). Funciona en el navegador y como APK de Android, todo gratis con GitHub.
+
+Así se conectan las piezas:
+
+```
+Tu PC (Mixxx)  ──transmite──►  Zeno.fm (gratis)  ──►  la página web y la APK
+tus himnos, prédicas,          reparte la señal        los oyentes tocan el sol
+micrófono, lo que quieras      a todos los oyentes     y escuchan en vivo
+```
+
+## Qué hay en cada carpeta
+
+| Archivo / carpeta | Para qué sirve |
+|---|---|
+| `www/js/config.js` | **El único archivo que necesitas editar:** nombre, dirección de la radio, programación, versículos y WhatsApp |
+| `www/` | La página completa |
+| `android-res/` | El icono y la pantalla de inicio de la APK |
+| `.github/workflows/` | Las "recetas" con las que GitHub publica la web y compila la APK |
+
+---
+
+## Paso 1: Crear tu emisora en Zeno.fm (gratis)
+
+1. Entra en **zeno.fm**, crea una cuenta y luego **crea una estación** con el nombre de la radio.
+2. Zeno te da dos cosas. Guárdalas:
+   - **Datos para transmitir** (configuración del "encoder"): servidor, puerto, punto de montaje (mount), usuario y contraseña.
+   - **Dirección para escuchar**, del tipo `https://stream.zeno.fm/xxxxxxxx`.
+
+## Paso 2: Transmitir desde tu PC con Mixxx (ya está instalado)
+
+Mixxx ya está instalado en tu computador. Búscalo en el menú de aplicaciones como **Mixxx**.
+
+**a) Tu música.** Mixxx puede leer la carpeta **Música** de tu usuario. Copia ahí tus himnos, prédicas y alabanzas (MP3, WAV, FLAC, etc.) y aparecerán en la biblioteca de Mixxx.
+
+**b) Conectar con Zeno.**
+1. Abre **Opciones → Preferencias → Transmisión en vivo** (en inglés: *Live Broadcasting*).
+2. Crea una conexión con los datos de Zeno:
+   - Tipo: **Icecast 2**
+   - Servidor (host), puerto, montaje, usuario y contraseña: los que te dio Zeno
+   - Formato: **MP3**, 128 kbps
+3. Acepta y activa **Opciones → Activar transmisión en vivo** (atajo `Ctrl+L`). El icono de transmisión se pone verde cuando estás al aire.
+
+**c) Qué transmitir.**
+- **Canciones seguidas, sin tocar nada:** en la biblioteca entra en **Auto DJ**, arrastra tus canciones y pulsa **Activar Auto DJ**. Las pone una tras otra.
+- **Hablar en vivo (oración, prédica, saludos):** en **Preferencias → Hardware de sonido → Entrada**, elige tu micrófono como **Micrófono 1** y actívalo con el botón *Mic* de la pantalla principal.
+- **Mezclar como DJ:** carga canciones en las bandejas y usa el control de mezcla.
+
+**d) Comprobar.** Abre en el móvil la dirección de Zeno (o tu página, cuando esté publicada) y escucha. Hay unos segundos de retraso; es normal.
+
+> **Importante:** la radio suena **mientras tu PC esté encendido y transmitiendo**. Para que suene las 24 horas con el PC apagado hace falta un servicio con "AutoDJ" en la nube (normalmente de pago).
+>
+> **Derechos de autor:** la música propia, de la iglesia o con permiso no tiene problema. La música comercial descargada puede necesitar licencias para transmitirse en público.
+
+## Paso 3: Poner tu radio en la página
+
+Abre `www/js/config.js` y cambia:
+
+```js
+name: "Luz del Sábado",                       // el nombre de tu radio
+stream: "https://stream.zeno.fm/xxxxxxxx",    // la dirección de Zeno para ESCUCHAR
+whatsapp: "51987654321",                      // tu número con código de país (opcional)
+```
+
+En el mismo archivo puedes editar la **programación**, los **versículos** y la **hora del sábado**. Si pones la latitud y la longitud de tu ciudad, la página calcula sola la puesta del sol de cada viernes y sábado.
+
+Mientras `stream` esté vacío, la página muestra "Pronto al aire".
+
+## Paso 4: Subirlo a GitHub
+
+1. Crea una cuenta en github.com y un repositorio **público** nuevo, por ejemplo `radio`.
+2. Sube todo el contenido de esta carpeta, sin `node_modules/` ni `android/`; el `.gitignore` ya los excluye:
+
+```bash
+git init
+git add .
+git commit -m "Radio alfa 0.2"
+git branch -M main
+git remote add origin https://github.com/TU-USUARIO/radio.git
+git push -u origin main
+```
+
+3. **Web:** en el repositorio ve a **Settings → Pages → Source: GitHub Actions**. La página queda en `https://TU-USUARIO.github.io/radio/`.
+4. **APK (desactivada por ahora):** no se compila sola. Cuando la quieras, ve a **Actions → Compilar APK → Run workflow**; la APK aparece en **Artifacts**. Para tener además un enlace público de descarga, actívala de nuevo en `.github/workflows/android.yml` y crea una etiqueta:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+   La APK queda en la pestaña **Releases**. Para instalarla, abre el archivo en el móvil y acepta "Instalar apps de origen desconocido".
+
+## Poner la radio al aire con un clic
+
+```bash
+bash herramientas/instalar-lanzador.sh
+```
+
+Esto añade **«Transmitir radio»** al menú de aplicaciones. Al abrirlo:
+- arranca el servidor de prueba, si Mixxx transmite a tu PC;
+- abre Mixxx;
+- activa la transmisión en vivo (Mixxx la apaga cada vez que se cierra);
+- te avisa con una notificación cuando estás al aire.
+
+Solo te queda poner música en Mixxx.
+
+## Probar todo en tu PC, sin Zeno
+
+Incluye un servidor de radio de prueba que funciona solo en tu computador:
+
+1. Abre dos terminales en esta carpeta. En una, arranca la radio de prueba:
+
+```bash
+python3 herramientas/servidor-prueba.py
+```
+
+   En la otra, arranca la página:
+
+```bash
+python3 -m http.server 8765 -d www
+```
+
+2. En Mixxx, el perfil **"Prueba en mi PC"** ya está configurado (localhost, puerto 8000, montaje /radio). Pon una canción a sonar y activa **Opciones → Activar transmisión en vivo** (`Ctrl+L`).
+3. Abre http://localhost:8765 y toca el sol. Oirás lo que suena en Mixxx con unos segundos de retraso.
+
+Puedes ver si la señal llega en http://localhost:8000/estado.
+
+## Limitaciones conocidas de esta alfa
+
+- **Para actualizar la APK hay que desinstalar la anterior.** Cada compilación se firma con una clave de prueba distinta. Se arregla en la beta.
+- **Audio en segundo plano:** está incluido, pero falta probarlo en un móvil real.

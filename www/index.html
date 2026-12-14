@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" data-time="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151A33">
+  <meta name="description" content="Radio cristiana en vivo: himnos, estudios bíblicos y predicaciones.">
+  <title>Luz del Sábado</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="sky">
+    <div class="stars" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="brand">
+        <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true">
+          <g class="emblem-rays">
+            <path d="M24 4v6M11.3 9.3l4 4.4M36.7 9.3l-4 4.4M5 20h5.5M37.5 20H43"/>
+          </g>
+          <path class="emblem-sun" d="M15 24a9 9 0 0 1 18 0z"/>
+          <path class="emblem-book" d="M24 29c-4-2.6-9.5-3.4-15-2.6v13c5.5-.8 11 0 15 2.6 4-2.6 9.5-3.4 15-2.6v-13c-5.5-.8-11 0-15 2.6zM24 29v13"/>
+        </svg>
+        <div>
+          <h1 id="radio-name">Luz del Sábado</h1>
+          <p id="radio-tagline" class="tagline"></p>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <figure class="verse">
+        <blockquote id="verse-text"></blockquote>
+        <figcaption id="verse-ref"></figcaption>
+      </figure>
+
+      <div class="horizon">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="rays" aria-hidden="true"></div>
+        <button class="sun" id="play" type="button" aria-label="Escuchar en vivo">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <div class="horizon-line" aria-hidden="true"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="ground" aria-label="Controles">
+      <p class="listen-label" id="status" data-state="idle" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span id="listen-label">Escuchar en vivo</span></p>
+      <p class="now">
+        <span class="now-label">Ahora</span>
+        <span id="now-title" class="now-title">Himnos y alabanzas</span>
+      </p>
+
+      <label class="volume">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="sr-only">Volumen</span>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.9">
+      </label>
+
+      <p class="message" id="message" hidden></p>
+  </section>
+
+  <main class="content">
+    <section class="sabbath" id="sabbath" aria-live="polite">
+      <svg class="sabbath-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22h24M8 22a8 8 0 0 1 16 0M16 6v4M7.5 9.5l2.8 2.8M24.5 9.5l-2.8 2.8"/></svg>
+      <div>
+        <h2 id="sabbath-title">El sábado</h2>
+        <p id="sabbath-detail"></p>
+      </div>
+    </section>
+
+    <section class="schedule" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Programación</h2>
+      <div class="days" id="days" role="tablist" aria-label="Día de la semana"></div>
+      <ol class="programs" id="programs"></ol>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title" hidden>
+      <h2 id="contact-title">Peticiones de oración</h2>
+      <p>Escríbenos tu petición, un saludo o el himno que quieres escuchar. Oraremos contigo.</p>
+      <div class="contact-links" id="contact-links"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="blessing">Que Dios te bendiga</p>
+    <p class="version">Versión alfa 0.2</p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
