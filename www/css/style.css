@@ -556,3 +556,18 @@ html[data-time="night"] .stars { opacity: 0.75; }
     transition: none !important;
   }
 }
+
+/* ---------- Reproductor de Caster.fm (plan gratis) ---------- */
+.caster {
+  width: min(100%, 560px);
+  margin: 14px auto 6px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.28), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+.caster iframe { display: block; width: 100%; border: 0; min-height: 180px; }
+.caster .cstrEmbed > a { display: none; }
+[data-mode="caster"] .sun { pointer-events: none; cursor: default; }
+[data-mode="caster"] .sun svg,
+[data-mode="caster"] .volume { display: none; }

@@ -11,14 +11,21 @@ window.RADIO_CONFIG = {
   // Frase corta debajo del nombre
   tagline: "Radio cristiana de la Iglesia de Dios (Séptimo Día)",
 
-  // Dirección para ESCUCHAR tu radio (te la da Zeno.fm al crear la emisora).
-  // Tiene que empezar por https://   Ejemplo: "https://stream.zeno.fm/abcd1234efgh"
-  // Mientras esté vacía, la página muestra "Pronto al aire".
+  // Caster.fm, plan gratis: la radio suena con el reproductor oficial de Caster.fm
+  // (el plan gratis no da dirección directa). Datos del panel de Caster.fm → Widgets.
+  caster: {
+    publicToken: "29bf426b-5617-4dba-9796-d397bfee63d0",
+    channelId: "a3762f66-4534-477d-b667-b22e47a31c45",
+  },
+
+  // Dirección directa para ESCUCHAR tu radio (planes de pago o Icecast propio).
+  // Tiene que empezar por https://   Si la pones, se usa en lugar del reproductor de Caster.fm.
+  // Si está vacía y no hay Caster.fm, la página muestra "Pronto al aire".
   stream: "",
 
   // Señal de PRUEBA en tu propio PC (herramientas/servidor-prueba.py).
   // Solo se usa al abrir la página en este computador (localhost):
-  //   - si "stream" está vacío, o
+  //   - si "stream" y "caster" están vacíos, o
   //   - si añades ?prueba a la dirección: http://localhost:8765/?prueba
   testStream: "http://localhost:8000/radio",
 

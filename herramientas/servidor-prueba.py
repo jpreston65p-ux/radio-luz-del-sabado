@@ -2,7 +2,7 @@
 """
 Servidor de radio DE PRUEBA (compatible con Icecast) para tu propio PC.
 
-Sirve para comprobar todo sin cuenta en Zeno.fm:
+Sirve para comprobar todo sin internet:
     Mixxx  --transmite-->  este servidor (localhost:8000/radio)  -->  la página web
 
 Uso:
@@ -13,7 +13,7 @@ Datos para Mixxx (ya vienen configurados en el perfil "Prueba en mi PC"):
     Usuario: source | Contraseña: cualquiera (este servidor no la comprueba)
 
 Solo escucha en este PC (127.0.0.1): nadie de fuera puede conectarse.
-Para la radio real usa Zeno.fm; este servidor es solo para probar.
+Para la radio real se usa Caster.fm; este servidor es solo para probar.
 """
 import json
 import mimetypes

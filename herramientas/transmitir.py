@@ -5,6 +5,8 @@ Abre Mixxx y ACTIVA LA TRANSMISIÓN EN VIVO automáticamente.
 Qué hace, en orden:
   1. Si el perfil de transmisión activo es la prueba local (localhost),
      arranca el servidor de prueba (que también sirve la página en http://localhost:8000/).
+     Si es Caster.fm, comprueba que el servidor de Caster esté encendido ("Start Server")
+     y que la contraseña de transmisión esté puesta en Mixxx.
   2. Abre Mixxx (si no estaba abierto).
   3. Espera a que Mixxx cargue y pulsa "Opciones → Activar transmisión en vivo".
   4. Comprueba que la señal sale y avisa con una notificación.
@@ -26,6 +28,8 @@ PROFILES = os.path.join(MIXXX_DIR, "broadcast_profiles")
 SERVER = os.path.join(HERE, "servidor-prueba.py")
 LOG = os.path.expanduser("~/.cache/radio-servidor-prueba.log")
 MENU_BROADCAST = "Activar transmisión en vivo"
+PAGINA_OFICIAL = "https://jpreston65p-ux.github.io/radio-luz-del-sabado/"
+PANEL_CASTER = "https://cloud.caster.fm/"
 
 
 def notify(msg, error=False):
@@ -39,23 +43,72 @@ def notify(msg, error=False):
 
 
 # ---------- perfiles de Mixxx ----------
-def enabled_hosts():
-    hosts = []
+def enabled_profiles():
+    """Perfiles activos de Mixxx: [{host, port, mount, has_password}]."""
+    out = []
     if not os.path.isdir(PROFILES):
-        return hosts
+        return out
     for name in os.listdir(PROFILES):
         if not name.endswith(".bcp.xml"):
             continue
         with open(os.path.join(PROFILES, name), encoding="utf-8") as f:
             xml = f.read()
-        if re.search(r"<Enabled>1</Enabled>", xml):
-            m = re.search(r"<Host>(.*?)</Host>", xml)
-            hosts.append((m.group(1) if m else "").strip().lower())
-    return hosts
+        if not re.search(r"<Enabled>1</Enabled>", xml):
+            continue
+
+        def tag(t):
+            m = re.search(rf"<{t}>(.*?)</{t}>", xml, re.S)
+            return (m.group(1) if m else "").strip()
+        out.append({
+            "host": tag("Host").lower(),
+            "port": tag("Port"),
+            "mount": tag("Mountpoint"),
+            # Con el llavero del sistema activado, la contraseña no queda en el archivo
+            "has_password": bool(tag("Password")) or tag("SecureCredentialsStorage") == "1",
+        })
+    return out
 
 
 def uses_local_server():
-    return any(h in ("localhost", "127.0.0.1") for h in enabled_hosts())
+    return any(p["host"] in ("localhost", "127.0.0.1") for p in enabled_profiles())
+
+
+def caster_profile():
+    for p in enabled_profiles():
+        if p["host"].endswith("caster.fm"):
+            return p
+    return None
+
+
+def caster_stats(p):
+    """Estado público del servidor de Caster.fm, o None si está apagado."""
+    import json
+    # Se prueba varias veces: algunas redes cortan conexiones sueltas
+    for intento in range(6):
+        proto = "https" if intento % 2 == 0 else "http"
+        url = f"{proto}://{p['host']}:{p['port']}/admin/publicstats.json"
+        try:
+            with urllib.request.urlopen(url, timeout=8) as r:
+                return json.load(r)
+        except (OSError, ValueError):
+            time.sleep(1)
+    return None
+
+
+def caster_on_air(p):
+    st = caster_stats(p)
+    text = json_text(st)
+    return st is not None and f'"{p["mount"]}"' in text
+
+
+def json_text(obj):
+    import json
+    return json.dumps(obj) if obj is not None else ""
+
+
+def open_url(url):
+    subprocess.Popen(["xdg-open", url], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # ---------- servidor de prueba ----------
@@ -176,10 +229,22 @@ def connection_errors():
 
 def main():
     local = uses_local_server()
+    caster = caster_profile()
     if local and server_status() is None:
         if not start_server():
             notify("No se pudo arrancar el servidor de prueba (puerto 8000).", error=True)
             return 1
+    if caster:
+        if not caster["has_password"]:
+            notify("Falta la contraseña de Caster.fm en Mixxx: Opciones → Preferencias → "
+                   "Transmisión en vivo → «Caster.fm (internet)» → Contraseña. "
+                   "Luego vuelve a abrir «Transmitir radio».", error=True)
+            if not mixxx_running():
+                launch_mixxx()
+            return 1
+        if caster_stats(caster) is None:
+            # Puede estar apagado o ser un corte de red: se intenta igual y Mixxx dirá si falla
+            print("Aviso: no se pudo comprobar el servidor de Caster.fm; se intenta igualmente.", flush=True)
 
     if not mixxx_running():
         reset_broadcast_flag()
@@ -210,7 +275,13 @@ def main():
         time.sleep(1)
         errs = connection_errors()
         if errs:
-            notify("Mixxx no pudo transmitir: " + errs[0], error=True)
+            if caster:
+                notify("Mixxx no pudo conectar con Caster.fm. Comprueba en el panel de Caster.fm "
+                       "que el servidor esté «Online» (botón «Start Server») y la contraseña en Mixxx. "
+                       "Detalle: " + errs[0], error=True)
+                open_url(PANEL_CASTER)
+            else:
+                notify("Mixxx no pudo transmitir: " + errs[0], error=True)
             return 1
         if local:
             st = server_status()
@@ -220,12 +291,22 @@ def main():
                     subprocess.Popen(["xdg-open", "http://localhost:8000/"], start_new_session=True,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return 0
+        elif caster:
+            if caster_on_air(caster) or (_ >= 8 and is_checked(item)):
+                notify("¡Al aire en internet! Pon música en Mixxx. Tu radio: " + PAGINA_OFICIAL)
+                if "--abrir-pagina" in sys.argv:
+                    open_url(PAGINA_OFICIAL)
+                return 0
         elif is_checked(item):
             if _ >= 5:
                 notify("¡Al aire! Mixxx está transmitiendo a tu radio.")
                 return 0
     if local:
         notify("Mixxx no llegó a conectar con el servidor de prueba. Prueba Ctrl+L en Mixxx.", error=True)
+        return 1
+    if caster:
+        notify("Mixxx no llegó a conectar con Caster.fm. Revisa la contraseña en Mixxx "
+               "(Preferencias → Transmisión en vivo) y que el servidor esté encendido.", error=True)
         return 1
     notify("Transmisión activada en Mixxx.")
     return 0

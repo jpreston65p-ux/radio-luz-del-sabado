@@ -5,9 +5,9 @@ La radio de la Iglesia de Dios (Séptimo Día). Funciona en el navegador y como 
 Así se conectan las piezas:
 
 ```
-Tu PC (Mixxx)  ──transmite──►  Zeno.fm (gratis)  ──►  la página web y la APK
-tus himnos, prédicas,          reparte la señal        los oyentes tocan el sol
-micrófono, lo que quieras      a todos los oyentes     y escuchan en vivo
+Tu PC (Mixxx)  ──transmite──►  Caster.fm (gratis)  ──►  la página web y la APK
+tus himnos, prédicas,          reparte la señal          los oyentes pulsan PLAY
+micrófono, lo que quieras      (hasta 400 a la vez)      y escuchan en vivo
 ```
 
 ## Qué hay en cada carpeta
@@ -21,12 +21,13 @@ micrófono, lo que quieras      a todos los oyentes     y escuchan en vivo
 
 ---
 
-## Paso 1: Crear tu emisora en Zeno.fm (gratis)
+## Paso 1: Tu emisora en Caster.fm (plan gratis)
 
-1. Entra en **zeno.fm**, crea una cuenta y luego **crea una estación** con el nombre de la radio.
-2. Zeno te da dos cosas. Guárdalas:
-   - **Datos para transmitir** (configuración del "encoder"): servidor, puerto, punto de montaje (mount), usuario y contraseña.
-   - **Dirección para escuchar**, del tipo `https://stream.zeno.fm/xxxxxxxx`.
+La emisora está en **cloud.caster.fm** (plan Free: hasta 400 oyentes a la vez, 96 kbps).
+
+- **Antes de transmitir**, en el panel de Caster.fm pulsa **«Start Server»** hasta que diga **Online**. En el plan gratis el servidor se apaga solo si nadie transmite.
+- Datos para transmitir (ya puestos en Mixxx, perfil «Caster.fm (internet)»): servidor `morcast.caster.fm`, puerto `17844`, montaje `/ZqTUx`, usuario `source`. La **contraseña de transmisión** («Broadcast Password») la escribes tú en Mixxx.
+- El plan gratis **no da dirección directa** para escuchar: la página usa el **reproductor oficial de Caster.fm**, configurado en `www/js/config.js` (`caster.publicToken` y `caster.channelId`, del panel **Widgets**).
 
 ## Paso 2: Transmitir desde tu PC con Mixxx (ya está instalado)
 
@@ -34,12 +35,12 @@ Mixxx ya está instalado en tu computador. Búscalo en el menú de aplicaciones 
 
 **a) Tu música.** Mixxx puede leer la carpeta **Música** de tu usuario. Copia ahí tus himnos, prédicas y alabanzas (MP3, WAV, FLAC, etc.) y aparecerán en la biblioteca de Mixxx.
 
-**b) Conectar con Zeno.**
+**b) Conectar con Caster.fm.**
 1. Abre **Opciones → Preferencias → Transmisión en vivo** (en inglés: *Live Broadcasting*).
-2. Crea una conexión con los datos de Zeno:
+2. Elige la conexión **«Caster.fm (internet)»** (ya creada) y escribe tu contraseña:
    - Tipo: **Icecast 2**
-   - Servidor (host), puerto, montaje, usuario y contraseña: los que te dio Zeno
-   - Formato: **MP3**, 128 kbps
+   - Servidor, puerto, montaje y usuario: ya puestos
+   - Formato: **MP3**, 96 kbps (el máximo del plan gratis)
 3. Acepta y activa **Opciones → Activar transmisión en vivo** (atajo `Ctrl+L`). El icono de transmisión se pone verde cuando estás al aire.
 
 **c) Qué transmitir.**
@@ -47,7 +48,7 @@ Mixxx ya está instalado en tu computador. Búscalo en el menú de aplicaciones 
 - **Hablar en vivo (oración, prédica, saludos):** en **Preferencias → Hardware de sonido → Entrada**, elige tu micrófono como **Micrófono 1** y actívalo con el botón *Mic* de la pantalla principal.
 - **Mezclar como DJ:** carga canciones en las bandejas y usa el control de mezcla.
 
-**d) Comprobar.** Abre en el móvil la dirección de Zeno (o tu página, cuando esté publicada) y escucha. Hay unos segundos de retraso; es normal.
+**d) Comprobar.** Abre tu página en el móvil (https://jpreston65p-ux.github.io/radio-luz-del-sabado/), pulsa PLAY y escucha. Hay unos segundos de retraso; es normal.
 
 > **Importante:** la radio suena **mientras tu PC esté encendido y transmitiendo**. Para que suene las 24 horas con el PC apagado hace falta un servicio con "AutoDJ" en la nube (normalmente de pago).
 >
@@ -58,14 +59,14 @@ Mixxx ya está instalado en tu computador. Búscalo en el menú de aplicaciones 
 Abre `www/js/config.js` y cambia:
 
 ```js
-name: "Luz del Sábado",                       // el nombre de tu radio
-stream: "https://stream.zeno.fm/xxxxxxxx",    // la dirección de Zeno para ESCUCHAR
-whatsapp: "51987654321",                      // tu número con código de país (opcional)
+name: "Luz del Sábado",          // el nombre de tu radio
+caster: { publicToken: "…", channelId: "…" },   // reproductor de Caster.fm (ya puesto)
+whatsapp: "51987654321",         // tu número con código de país (opcional)
 ```
 
 En el mismo archivo puedes editar la **programación**, los **versículos** y la **hora del sábado**. Si pones la latitud y la longitud de tu ciudad, la página calcula sola la puesta del sol de cada viernes y sábado.
 
-Mientras `stream` esté vacío, la página muestra "Pronto al aire".
+Si algún día tienes una dirección directa `https://` (plan de pago u otro servidor), ponla en `stream` y la página usará su propio botón del sol en lugar del reproductor de Caster.fm.
 
 ## Paso 4: Subirlo a GitHub
 
@@ -105,7 +106,7 @@ Esto añade **«Transmitir radio»** al menú de aplicaciones. Al abrirlo:
 
 Solo te queda poner música en Mixxx.
 
-## Probar todo en tu PC, sin Zeno
+## Probar todo en tu PC, sin internet
 
 Incluye un servidor de radio de prueba que funciona solo en tu computador:
 

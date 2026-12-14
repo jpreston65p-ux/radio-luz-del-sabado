@@ -29,6 +29,7 @@
     programs: $("programs"),
     contact: $("contact"),
     contactLinks: $("contact-links"),
+    caster: $("caster"),
   };
 
   const audio = new Audio();
@@ -38,9 +39,13 @@
   // En este mismo PC (localhost) se puede usar la señal de prueba
   const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
   const realStream = typeof config.stream === "string" ? config.stream.trim() : "";
-  const useTest = isLocal && config.testStream && (!realStream || new URLSearchParams(location.search).has("prueba"));
+  const caster = config.caster || {};
+  const casterToken = typeof caster.publicToken === "string" ? caster.publicToken.trim() : "";
+  const forceTest = isLocal && new URLSearchParams(location.search).has("prueba");
+  const useTest = isLocal && !!config.testStream && (forceTest || (!realStream && !casterToken));
   const streamUrl = useTest ? config.testStream : realStream;
   const hasStream = streamUrl !== "";
+  const useCaster = !hasStream && casterToken !== "";
   let wantPlaying = false;
   let retries = 0;
   let retryTimer = null;
@@ -268,6 +273,41 @@
     });
   }
 
+  // ---------- reproductor de Caster.fm (plan gratis) ----------
+  function renderCaster() {
+    el.root.dataset.mode = "caster";
+    el.play.tabIndex = -1;
+    el.play.setAttribute("aria-hidden", "true");
+    el.listenLabel.textContent = "Pulsa PLAY para escuchar en vivo";
+
+    const box = document.createElement("div");
+    box.className = "cstrEmbed";
+    const attrs = {
+      "data-type": "newStreamPlayer",
+      "data-publicToken": casterToken,
+      "data-theme": "dark",
+      "data-color": "F2C46D",
+      "data-channelId": typeof caster.channelId === "string" ? caster.channelId.trim() : "",
+      "data-rendered": "false",
+    };
+    Object.entries(attrs).forEach(([k, v]) => box.setAttribute(k, v));
+    // Caster.fm exige estos enlaces (quedan ocultos); sin ellos no carga el reproductor
+    ["Shoutcast Hosting", "Stream Hosting", "Radio Server Hosting"].forEach((t) => {
+      const a = document.createElement("a");
+      a.href = "https://www.caster.fm";
+      a.textContent = t;
+      box.appendChild(a);
+    });
+    el.caster.appendChild(box);
+    el.caster.hidden = false;
+
+    const s = document.createElement("script");
+    s.src = "https://cdn.cloud.caster.fm/widgets/embed.js";
+    s.async = true;
+    s.onerror = () => showMessage("No se pudo cargar el reproductor. Revisa tu conexión a internet y recarga la página.", "error");
+    document.body.appendChild(s);
+  }
+
   // ---------- estado del reproductor ----------
 
   function setState(state) {
@@ -428,7 +468,10 @@
   renderContact();
   updateMetadata();
 
-  if (hasStream) {
+  if (useCaster) {
+    setState("idle");
+    renderCaster();
+  } else if (hasStream) {
     setState("idle");
     if (useTest) showMessage("Modo de prueba: esta página escucha lo que Mixxx transmite desde este PC. Activa la transmisión en Mixxx y toca el sol.");
   } else {

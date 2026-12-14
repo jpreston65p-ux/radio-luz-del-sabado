@@ -1,6 +1,6 @@
 // Guarda la interfaz para que abra rápido y sin conexión.
 // El audio en vivo NUNCA se guarda: siempre va directo a la emisora.
-const CACHE = "radio-v2";
+const CACHE = "radio-v4";
 const SHELL = [
   "./",
   "index.html",
@@ -16,7 +16,12 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: "reload" evita copiar archivos viejos de la memoria del navegador
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -32,8 +37,10 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // Primero la red (para ver cambios al momento), y si no hay conexión, la copia guardada
   e.respondWith(
-    fetch(e.request)
+    // "no-cache": siempre pregunta al servidor si hay una versión nueva
+    fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" })
       .then((res) => {
+        if (!res.ok) return res;
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
