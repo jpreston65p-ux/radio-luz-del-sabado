@@ -557,17 +557,45 @@ html[data-time="night"] .stars { opacity: 0.75; }
   }
 }
 
-/* ---------- Reproductor de Caster.fm (plan gratis) ---------- */
+/* ---------- Reproductor de Caster.fm (plan gratis) ----------
+   Se carga el reproductor oficial a un tamaño fijo (340×300) y solo se deja ver
+   su botón PLAY/PAUSE (120×36 en x=204, y=237), ampliado 1,5 veces. */
 .caster {
-  width: min(100%, 560px);
-  margin: 14px auto 6px;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.28), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  --s: 1.5;
+  display: flex;
+  justify-content: center;
+  margin: 16px auto 18px;
 }
-.caster iframe { display: block; width: 100%; border: 0; min-height: 180px; }
+.caster-crop {
+  position: relative;
+  width: calc(120px * var(--s));
+  height: calc(36px * var(--s));
+  overflow: hidden;
+  border-radius: 999px;
+  isolation: isolate;
+  box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.45), 0 10px 30px -8px rgba(242, 196, 109, 0.45);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.caster-crop:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.7), 0 14px 34px -8px rgba(242, 196, 109, 0.6); }
+.caster-crop .cstrEmbed {
+  position: absolute;
+  left: calc(-204px * var(--s));
+  top: calc(-237px * var(--s));
+  width: 340px;
+  height: 300px;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+}
+.caster-crop iframe {
+  display: block;
+  width: 340px !important;
+  height: 300px !important;
+  border: 0;
+}
 .caster .cstrEmbed > a { display: none; }
 [data-mode="caster"] .sun { pointer-events: none; cursor: default; }
 [data-mode="caster"] .sun svg,
 [data-mode="caster"] .volume { display: none; }
+[data-live="on"] .rays { opacity: 1; animation: turn 60s linear infinite; }
+.credit { margin: 6px 0 0; font-size: 0.75rem; color: var(--haze); opacity: 0.75; }
+.credit a { color: inherit; }

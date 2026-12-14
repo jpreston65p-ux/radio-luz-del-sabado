@@ -16,6 +16,9 @@ window.RADIO_CONFIG = {
   caster: {
     publicToken: "29bf426b-5617-4dba-9796-d397bfee63d0",
     channelId: "a3762f66-4534-477d-b667-b22e47a31c45",
+    // Para mostrar "En vivo" / "Fuera del aire" (servidor:puerto y montaje de Caster.fm)
+    server: "morcast.caster.fm:17844",
+    mount: "/ZqTUx",
   },
 
   // Dirección directa para ESCUCHAR tu radio (planes de pago o Icecast propio).

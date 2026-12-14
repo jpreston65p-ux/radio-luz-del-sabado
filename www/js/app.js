@@ -278,7 +278,7 @@
     el.root.dataset.mode = "caster";
     el.play.tabIndex = -1;
     el.play.setAttribute("aria-hidden", "true");
-    el.listenLabel.textContent = "Pulsa PLAY para escuchar en vivo";
+    el.listenLabel.textContent = "Conectando con la radio…";
 
     const box = document.createElement("div");
     box.className = "cstrEmbed";
@@ -298,14 +298,40 @@
       a.textContent = t;
       box.appendChild(a);
     });
-    el.caster.appendChild(box);
+    // Del reproductor de Caster.fm solo se deja ver su botón PLAY (el resto queda recortado)
+    const crop = document.createElement("div");
+    crop.className = "caster-crop";
+    crop.appendChild(box);
+    el.caster.appendChild(crop);
     el.caster.hidden = false;
+    checkCasterLive();
+    setInterval(checkCasterLive, 30000);
 
     const s = document.createElement("script");
     s.src = "https://cdn.cloud.caster.fm/widgets/embed.js";
     s.async = true;
     s.onerror = () => showMessage("No se pudo cargar el reproductor. Revisa tu conexión a internet y recarga la página.", "error");
     document.body.appendChild(s);
+  }
+
+  // "En vivo" o "Fuera del aire", según el servidor de Caster.fm (cada 30 s)
+  async function checkCasterLive() {
+    if (!caster.server || !caster.mount) {
+      el.listenLabel.textContent = "Pulsa PLAY para escuchar en vivo";
+      return;
+    }
+    let live = false;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(`https://${caster.server}/admin/publicstats.json`, { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(t);
+      const text = await res.text();
+      live = res.ok && text.includes(`"${caster.mount}"`);
+    } catch (_) { live = false; } // servidor apagado o sin conexión
+    el.root.dataset.live = live ? "on" : "off";
+    el.status.dataset.state = live ? "playing" : "idle";
+    el.listenLabel.textContent = live ? "En vivo · pulsa PLAY para escuchar" : "Fuera del aire en este momento";
   }
 
   // ---------- estado del reproductor ----------

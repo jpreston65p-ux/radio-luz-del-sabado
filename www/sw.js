@@ -1,6 +1,6 @@
 // Guarda la interfaz para que abra rápido y sin conexión.
 // El audio en vivo NUNCA se guarda: siempre va directo a la emisora.
-const CACHE = "radio-v4";
+const CACHE = "radio-v5";
 const SHELL = [
   "./",
   "index.html",
