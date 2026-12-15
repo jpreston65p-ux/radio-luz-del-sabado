@@ -143,5 +143,5 @@ npm run escena
 
 ## Limitaciones conocidas de esta alfa
 
-- **Para actualizar la APK hay que desinstalar la anterior.** Cada compilación se firma con una clave de prueba distinta. Se arregla en la beta.
+- **La APK se firma con una firma fija** (desde la versión 0.8), guardada en los secretos del repositorio y en tu carpeta *Documentos → Firma app Luz del Sábado*. Las versiones nuevas se instalan encima, sin desinstalar. Guarda una copia de esa carpeta: si se pierde, habría que desinstalar una vez.
 - **Audio en segundo plano:** está incluido, pero falta probarlo en un móvil real.

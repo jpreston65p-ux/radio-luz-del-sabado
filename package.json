@@ -1,8 +1,8 @@
 {
   "name": "mi-radio",
-  "version": "0.1.0",
+  "version": "0.8.0",
   "private": true,
-  "description": "Radio en línea para navegador y Android (versión alfa)",
+  "description": "Radio en línea para navegador y Android",
   "scripts": {
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "android:sync": "npx cap sync android",
