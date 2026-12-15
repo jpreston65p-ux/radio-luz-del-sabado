@@ -26,13 +26,20 @@
     volume: $("volume"),
     message: $("message"),
     sabbath: $("sabbath"),
+    sabbathPre: $("sabbath-pre"),
     sabbathTitle: $("sabbath-title"),
+    sabbathPost: $("sabbath-post"),
     sabbathDetail: $("sabbath-detail"),
     days: $("days"),
     programs: $("programs"),
     contact: $("contact"),
     contactLinks: $("contact-links"),
     caster: $("caster"),
+    controls: $("controls"),
+    focusSink: $("focus-sink"),
+    share: $("compartir"),
+    shareText: $("compartir-texto"),
+    waShare: $("whatsapp-compartir"),
   };
 
   const audio = new Audio();
@@ -54,6 +61,7 @@
   let retryTimer = null;
   let watchdog = null;
   let selectedDay = new Date().getDay();
+  let casterPlaying = false;
 
   // ---------- Android (Capacitor): controles en la notificación y audio en segundo plano ----------
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -140,10 +148,14 @@
     const info = sabbathInfo(now);
     el.sabbath.dataset.sabbath = String(info.during);
     if (info.during) {
+      el.sabbathPre.textContent = "Estamos en el día de reposo";
       el.sabbathTitle.textContent = "¡Feliz sábado!";
-      el.sabbathDetail.textContent = `Estamos en el día de reposo. Termina el sábado a las ${hhmm(info.end)}.`;
+      el.sabbathPost.textContent = "";
+      el.sabbathDetail.textContent = `Termina el sábado a las ${hhmm(info.end)}, con la puesta del sol.`;
     } else {
-      el.sabbathTitle.textContent = `Faltan ${formatDuration(info.start - now)} para el sábado`;
+      el.sabbathPre.textContent = "Faltan";
+      el.sabbathTitle.textContent = formatDuration(info.start - now);
+      el.sabbathPost.textContent = "para el próximo sábado";
       const sameDay = info.start.toDateString() === now.toDateString();
       const when = sameDay
         ? "hoy viernes"
@@ -166,7 +178,7 @@
   // ---------- versículo del día ----------
   function renderVerse() {
     const verses = config.verses || [];
-    if (!verses.length) { el.verseText.parentElement.hidden = true; return; }
+    if (!verses.length) { el.verseText.closest("section").hidden = true; return; }
     const start = new Date(new Date().getFullYear(), 0, 0);
     const dayOfYear = Math.floor((Date.now() - start) / 86400000);
     const v = verses[dayOfYear % verses.length];
@@ -276,10 +288,33 @@
     });
   }
 
+  // ---------- compartir ----------
+  function setupShare() {
+    const url = location.origin + location.pathname;
+    const text = `Escucha ${config.name || "la radio"}, radio cristiana en vivo:`;
+    el.waShare.href = `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`;
+    el.share.addEventListener("click", async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: config.name, text, url }); } catch (_) { /* cancelado */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        el.shareText.textContent = "Enlace copiado";
+      } catch (_) {
+        el.shareText.textContent = url;
+      }
+      setTimeout(() => { el.shareText.textContent = "Compartir el enlace"; }, 2600);
+    });
+  }
+
   // ---------- reproductor de Caster.fm (plan gratis) ----------
   function renderCaster() {
     el.root.dataset.mode = "caster";
-    el.play.hidden = true;
+    el.root.dataset.caster = "cargando";
+    // El botón dorado solo se ve: el toque lo recibe el botón de Caster.fm que está debajo
+    el.play.tabIndex = -1;
+    el.play.setAttribute("aria-hidden", "true");
     el.listenLabel.textContent = "Conectando con la radio…";
 
     const box = document.createElement("div");
@@ -303,12 +338,10 @@
     // Del reproductor de Caster.fm solo se deja ver su botón PLAY (el resto queda recortado)
     const crop = document.createElement("div");
     crop.className = "caster-crop";
-    const wait = document.createElement("span");
-    wait.className = "caster-wait";
-    wait.textContent = "Cargando…";
-    crop.append(wait, box);
+    crop.appendChild(box);
     el.caster.appendChild(crop);
     el.caster.hidden = false;
+    watchCasterFrame();
     checkCasterLive();
     setInterval(checkCasterLive, 30000);
 
@@ -328,6 +361,57 @@
     document.body.appendChild(s);
   }
 
+  // Cuando aparece el reproductor de Caster.fm, el botón dorado deja de girar
+  function watchCasterFrame() {
+    const ready = (frame) => {
+      frame.title = "Reproductor de la radio";
+      const done = () => { delete el.root.dataset.caster; };
+      frame.addEventListener("load", done, { once: true });
+      setTimeout(done, 6000);
+    };
+    const found = el.caster.querySelector("iframe");
+    if (found) { ready(found); return; }
+    const mo = new MutationObserver(() => {
+      const f = el.caster.querySelector("iframe");
+      if (f) { mo.disconnect(); ready(f); }
+    });
+    mo.observe(el.caster, { childList: true, subtree: true });
+  }
+
+  // El toque llega al reproductor de Caster.fm (otra página dentro de la nuestra).
+  // Lo notamos porque la página pierde el foco justo cuando el dedo o el ratón está sobre el botón.
+  let lastPointer = { x: -1e4, y: -1e4, touch: false };
+  window.addEventListener("pointermove", (e) => { lastPointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; }, { passive: true });
+  window.addEventListener("pointerdown", (e) => { lastPointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; }, { passive: true });
+  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  window.addEventListener("blur", () => {
+    if (!useCaster) return;
+    setTimeout(() => {
+      const frame = el.caster.querySelector("iframe");
+      if (!frame || document.activeElement !== frame) return;
+      const r = el.controls.getBoundingClientRect();
+      const m = 28;
+      const hovering = el.controls.matches(":hover");
+      const near = hovering || (lastPointer.x >= r.left - m && lastPointer.x <= r.right + m && lastPointer.y >= r.top - m && lastPointer.y <= r.bottom + m);
+      if (!near && !coarsePointer && !lastPointer.touch) return; // llegó con el teclado
+      casterPressed();
+      // devolvemos el foco a la página para notar el siguiente toque
+      setTimeout(() => el.focusSink.focus({ preventScroll: true }), 300);
+    }, 0);
+  });
+
+  function casterPressed() {
+    if (el.root.dataset.live === "off") {
+      casterPlaying = false;
+      setState("idle");
+      showMessage("La radio está fuera del aire en este momento. Vuelve a intentarlo cuando estemos en vivo.");
+      return;
+    }
+    showMessage("");
+    casterPlaying = !casterPlaying;
+    setState(casterPlaying ? "playing" : "paused");
+  }
+
   // "En vivo" o "Fuera del aire", según el servidor de Caster.fm (cada 30 s)
   async function checkCasterLive() {
     if (!caster.server || !caster.mount) {
@@ -344,8 +428,10 @@
       live = res.ok && text.includes(`"${caster.mount}"`);
     } catch (_) { live = false; } // servidor apagado o sin conexión
     el.root.dataset.live = live ? "on" : "off";
-    el.status.dataset.state = live ? "playing" : "idle";
-    el.listenLabel.textContent = live ? "En vivo. Pulsa PLAY para escuchar" : "Fuera del aire en este momento";
+    if (!live && casterPlaying) { casterPlaying = false; setState("idle"); }
+    if (!casterPlaying) {
+      el.listenLabel.textContent = live ? "En vivo. Pulsa el botón para escuchar" : "Fuera del aire en este momento";
+    }
     setChip(live ? "on" : "off", live ? "En vivo" : "Fuera del aire");
   }
 
@@ -365,8 +451,10 @@
     el.listenLabel.textContent =
       state === "soon" ? "Pronto al aire" :
       state === "loading" ? "Conectando…" :
-      state === "playing" ? "En vivo" :
+      state === "playing" ? "Sonando en vivo" :
+      state === "paused" ? "En pausa. Pulsa para seguir escuchando" :
       state === "error" ? "Sin señal" :
+      useCaster ? (el.root.dataset.live === "on" ? "En vivo. Pulsa el botón para escuchar" : "Fuera del aire en este momento") :
       "Escuchar en vivo";
     if (!useCaster) {
       setChip(state === "playing" ? "on" : "off",
@@ -424,7 +512,7 @@
         if (err && err.name === "NotAllowedError") {
           wantPlaying = false;
           setState("paused");
-          showMessage("Toca el sol para empezar a escuchar.");
+          showMessage("Pulsa el botón dorado para empezar a escuchar.");
         } else if (err && err.name !== "AbortError") {
           handleFailure();
         }
@@ -506,7 +594,7 @@
   document.title = config.name || "Radio";
   el.name.textContent = config.name || "Radio";
   el.brandName.textContent = config.name || "Radio";
-  el.tagline.textContent = config.tagline || "";
+  if (config.tagline) el.tagline.textContent = config.tagline;
 
   let savedVol = NaN;
   try { savedVol = parseFloat(localStorage.getItem("radio.volume")); } catch (_) { /* sin almacenamiento */ }
@@ -520,6 +608,7 @@
   renderPrograms();
   renderNow();
   renderContact();
+  setupShare();
   updateMetadata();
 
   if (useCaster) {

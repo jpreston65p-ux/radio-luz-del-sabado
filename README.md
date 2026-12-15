@@ -16,6 +16,7 @@ micrófono, lo que quieras      (hasta 400 a la vez)      y escuchan en vivo
 |---|---|
 | `www/js/config.js` | **El único archivo que necesitas editar:** nombre, dirección de la radio, programación, versículos y WhatsApp |
 | `www/` | La página completa |
+| `src/escena.js` | El paisaje 3D de la portada: un lago al atardecer con la capilla. Hecho con [three.js](https://github.com/mrdoob/three.js) |
 | `android-res/` | El icono y la pantalla de inicio de la APK |
 | `.github/workflows/` | Las "recetas" con las que GitHub publica la web y compila la APK |
 
@@ -126,6 +127,19 @@ python3 -m http.server 8765 -d www
 3. Abre http://localhost:8765 y toca el sol. Oirás lo que suena en Mixxx con unos segundos de retraso.
 
 Puedes ver si la señal llega en http://localhost:8000/estado.
+
+## El diseño de la página
+
+- **Portada:** un paisaje en 3D (lago, montañas, sol y una capilla). El cielo cambia con la hora: amanecer, tarde dorada, atardecer y noche con luna y estrellas. Cuando la radio está al aire, se encienden las ventanas de la capilla.
+- **Letras:** Cormorant para los títulos y versículos, y Hanken Grotesk para el texto (las dos de Google Fonts, gratis y guardadas en `www/fonts`).
+- **Iconos de las creencias:** de [Lucide](https://github.com/lucide-icons/lucide).
+- **El botón dorado** va encima del botón PLAY de Caster.fm: el toque lo recibe el de Caster, y el nuestro solo cambia de dibujo (reproducir o pausa).
+
+Si cambias `src/escena.js`, vuelve a empaquetarlo con:
+
+```bash
+npm run escena
+```
 
 ## Limitaciones conocidas de esta alfa
 

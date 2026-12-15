@@ -2,7 +2,7 @@
   "appId": "com.miradio.app",
   "appName": "Luz del Sábado",
   "webDir": "www",
-  "backgroundColor": "#24101B",
+  "backgroundColor": "#1A111D",
   "android": {
     "allowMixedContent": false
   }

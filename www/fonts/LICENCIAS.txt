@@ -1,6 +1,6 @@
 Letras usadas en la página (del proyecto Google Fonts, https://github.com/google/fonts):
 
-- Literata, de TypeTogether. Licencia SIL Open Font License 1.1.
+- Cormorant, de Christian Thalmann (Catharsis Fonts). Licencia SIL Open Font License 1.1.
 - Hanken Grotesk, de Hanken Design Co. Licencia SIL Open Font License 1.1.
 
 La licencia OFL permite usarlas, incluirlas y distribuirlas gratis:

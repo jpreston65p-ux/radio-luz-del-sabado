@@ -1,14 +1,18 @@
 // Guarda la interfaz para que abra rápido y sin conexión.
 // El audio en vivo NUNCA se guarda: siempre va directo a la emisora.
-const CACHE = "radio-v6";
+const CACHE = "radio-v7";
 const SHELL = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
   "js/config.js",
-  "fonts/literata.woff2",
-  "fonts/literata-italic.woff2",
+  "js/escena.js",
+  "img/agua-normales.jpg",
+  "img/atardecer-ancho.jpg",
+  "img/atardecer-alto.jpg",
+  "fonts/cormorant.woff2",
+  "fonts/cormorant-italic.woff2",
   "fonts/hanken-grotesk.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
