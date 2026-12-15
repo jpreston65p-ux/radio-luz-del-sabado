@@ -13,6 +13,9 @@
   const el = {
     root: document.documentElement,
     name: $("radio-name"),
+    brandName: $("brand-name"),
+    liveChip: $("live-chip"),
+    liveChipText: $("live-chip-text"),
     tagline: $("radio-tagline"),
     status: $("status"),
     verseText: $("verse-text"),
@@ -276,8 +279,7 @@
   // ---------- reproductor de Caster.fm (plan gratis) ----------
   function renderCaster() {
     el.root.dataset.mode = "caster";
-    el.play.tabIndex = -1;
-    el.play.setAttribute("aria-hidden", "true");
+    el.play.hidden = true;
     el.listenLabel.textContent = "Conectando con la radio…";
 
     const box = document.createElement("div");
@@ -286,7 +288,7 @@
       "data-type": "newStreamPlayer",
       "data-publicToken": casterToken,
       "data-theme": "dark",
-      "data-color": "F2C46D",
+      "data-color": "E2B867",
       "data-channelId": typeof caster.channelId === "string" ? caster.channelId.trim() : "",
       "data-rendered": "false",
     };
@@ -301,16 +303,28 @@
     // Del reproductor de Caster.fm solo se deja ver su botón PLAY (el resto queda recortado)
     const crop = document.createElement("div");
     crop.className = "caster-crop";
-    crop.appendChild(box);
+    const wait = document.createElement("span");
+    wait.className = "caster-wait";
+    wait.textContent = "Cargando…";
+    crop.append(wait, box);
     el.caster.appendChild(crop);
     el.caster.hidden = false;
     checkCasterLive();
     setInterval(checkCasterLive, 30000);
 
+    loadCasterScript(1);
+  }
+
+  // El script de Caster.fm se reintenta: algunas conexiones cortan la primera petición
+  function loadCasterScript(attempt) {
     const s = document.createElement("script");
-    s.src = "https://cdn.cloud.caster.fm/widgets/embed.js";
+    s.src = "https://cdn.cloud.caster.fm/widgets/embed.js" + (attempt > 1 ? `?r=${attempt}` : "");
     s.async = true;
-    s.onerror = () => showMessage("No se pudo cargar el reproductor. Revisa tu conexión a internet y recarga la página.", "error");
+    s.onerror = () => {
+      s.remove();
+      if (attempt < 4) { setTimeout(() => loadCasterScript(attempt + 1), 2500 * attempt); return; }
+      showMessage("No se pudo cargar el botón de la radio. Revisa tu conexión a internet y recarga la página.", "error");
+    };
     document.body.appendChild(s);
   }
 
@@ -331,7 +345,14 @@
     } catch (_) { live = false; } // servidor apagado o sin conexión
     el.root.dataset.live = live ? "on" : "off";
     el.status.dataset.state = live ? "playing" : "idle";
-    el.listenLabel.textContent = live ? "En vivo · pulsa PLAY para escuchar" : "Fuera del aire en este momento";
+    el.listenLabel.textContent = live ? "En vivo. Pulsa PLAY para escuchar" : "Fuera del aire en este momento";
+    setChip(live ? "on" : "off", live ? "En vivo" : "Fuera del aire");
+  }
+
+  // Indicador de la cabecera
+  function setChip(live, text) {
+    el.liveChip.dataset.live = live;
+    el.liveChipText.textContent = text;
   }
 
   // ---------- estado del reproductor ----------
@@ -347,6 +368,12 @@
       state === "playing" ? "En vivo" :
       state === "error" ? "Sin señal" :
       "Escuchar en vivo";
+    if (!useCaster) {
+      setChip(state === "playing" ? "on" : "off",
+        state === "soon" ? "Pronto al aire" :
+        state === "playing" ? "En vivo" :
+        state === "error" ? "Sin señal" : "En línea");
+    }
 
     const ms = active ? "playing" : (state === "idle" || state === "soon" ? "none" : "paused");
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = ms;
@@ -478,6 +505,7 @@
   // ---------- arranque ----------
   document.title = config.name || "Radio";
   el.name.textContent = config.name || "Radio";
+  el.brandName.textContent = config.name || "Radio";
   el.tagline.textContent = config.tagline || "";
 
   let savedVol = NaN;
@@ -499,7 +527,7 @@
     renderCaster();
   } else if (hasStream) {
     setState("idle");
-    if (useTest) showMessage("Modo de prueba: esta página escucha lo que Mixxx transmite desde este PC. Activa la transmisión en Mixxx y toca el sol.");
+    if (useTest) showMessage("Modo de prueba: esta página escucha lo que Mixxx transmite desde este PC. Activa la transmisión en Mixxx y pulsa el botón dorado.");
   } else {
     setState("soon");
     el.play.disabled = true;
