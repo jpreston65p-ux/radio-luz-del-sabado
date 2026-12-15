@@ -645,6 +645,27 @@
     if (selectedDay === new Date().getDay()) renderPrograms();
   }, 60000);
 
+  // Sin internet: se avisa, y al volver la conexión se recarga el botón de la radio
+  window.addEventListener("offline", () => {
+    showMessage("Sin conexión a internet. La radio volverá cuando se recupere la señal.", "error");
+  });
+  window.addEventListener("online", () => {
+    showMessage("");
+    if (!useCaster) return;
+    const frame = el.caster.querySelector("iframe");
+    if (!frame) loadCasterScript(1);
+    else if (!casterPlaying) frame.src = frame.src;
+    checkCasterLive();
+  });
+
+  // Android: el botón «atrás» no cierra la app, la manda al fondo para que la radio siga sonando
+  if (isNative && window.Capacitor.registerPlugin) {
+    const NativeApp = window.Capacitor.registerPlugin("App");
+    safe(NativeApp.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack) history.back(); else safe(NativeApp.minimizeApp());
+    }));
+  }
+
   // Modo sin conexión para la interfaz (solo en la web, no en la APK)
   if ("serviceWorker" in navigator && !isNative && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

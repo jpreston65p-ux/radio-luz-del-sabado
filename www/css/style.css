@@ -47,7 +47,8 @@
   --sans: "Hanken Grotesk", "Segoe UI", Roboto, system-ui, sans-serif;
 
   --ancho: 1160px;
-  --margen: clamp(20px, 5vw, 56px);
+  /* en celulares acostados, el margen también salva la muesca de la cámara */
+  --margen: max(clamp(20px, 5vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
   --seccion: clamp(76px, 10vw, 136px);
   --boton: 84px;
 }
@@ -725,6 +726,44 @@ button { font: inherit; }
 @media (max-height: 640px) and (max-width: 899px) {
   .hero h1 { font-size: 3.4rem; }
   .lede { display: none; }
+}
+
+/* ============ TABLETAS ============ */
+/* letra un poco más grande: la tableta se mira más de lejos que el celular */
+@media (min-width: 700px) and (pointer: coarse) {
+  html { font-size: 106.25%; }
+}
+/* tableta en vertical: título, botón y textos de la portada más grandes */
+@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 4/5) {
+  :root { --boton: 104px; }
+  .caster-crop { --s: 2.85; }
+  .hero-body { padding-top: clamp(48px, 7vh, 96px); padding-bottom: clamp(96px, 11vh, 140px); }
+  .kicker { font-size: 1.15rem; max-width: 40ch; }
+  .hero h1 { font-size: min(1.9rem + 9.8vw, 10.5rem); margin-top: 20px; margin-bottom: 26px; }
+  .lede { font-size: 1.35rem; max-width: 34ch; }
+  .player { gap: 26px; }
+  .listen-label { font-size: 1.05rem; }
+  .now-label { font-size: 0.95rem; }
+  .now-title { font-size: 2.1rem; }
+  .player-wrap { max-width: 640px; }
+}
+
+/* ============ CELULAR ACOSTADO ============ */
+/* título a la izquierda y botón a la derecha, para que todo quepa sin bajar */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-body {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    padding-top: 10px;
+    padding-bottom: 26px;
+  }
+  .kicker { font-size: 0.85rem; max-width: 36ch; }
+  .hero h1 { font-size: clamp(2.8rem, 1rem + 7vh, 3.6rem); margin: 8px 0 0 -0.04em; }
+  .lede { display: none; }
+  .player-wrap { flex: 0 1 380px; }
+  .scroll-cue { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -24,6 +24,8 @@ const params = new URLSearchParams(location.search);
 const capture = ["127.0.0.1", "localhost"].includes(location.hostname) ? params.get("captura") : null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = matchMedia("(pointer: coarse)").matches;
+// Equipos sencillos (poca memoria o pocos núcleos): se dibuja con menos detalle desde el principio
+const lowEnd = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (coarse && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 const DEG = Math.PI / 180;
 
 // ---------- paletas (colores en sRGB) ----------
@@ -385,7 +387,7 @@ async function start() {
     normals.needsUpdate = true;
   }
   normals.wrapS = normals.wrapT = RepeatWrapping;
-  const mirrorSize = coarse ? 384 : 768;
+  const mirrorSize = lowEnd ? 256 : coarse ? 384 : 768;
   const water = new Water(new PlaneGeometry(9000, 9000), {
     textureWidth: mirrorSize, textureHeight: mirrorSize, waterNormals: normals,
     sunDirection: new Vector3(), sunColor: new Color(), waterColor: new Color(),
@@ -450,12 +452,16 @@ async function start() {
 
   // ---------- tamaño y cámara ----------
   let yaw = 0, pitch = 0, px = 0, py = 0, tx = 0, ty = 0;
+  let quality = lowEnd ? 0.8 : 1;
   function resize() {
     const w = capture === "alto" ? 720 : capture === "icono" ? 1024 : capture ? 1600 : canvas.clientWidth;
     const h = capture === "alto" ? 1440 : capture === "icono" ? 1024 : capture ? 900 : canvas.clientHeight;
     if (!w || !h) return;
+    // Límite de puntos a dibujar: así una tableta grande no va más lenta que un celular
     const dprMax = coarse ? 1.5 : 1.75;
-    renderer.setPixelRatio(capture ? 1 : Math.min(window.devicePixelRatio || 1, dprMax));
+    const maxPixels = coarse ? 1.7e6 : 3.4e6;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprMax, Math.sqrt(maxPixels / (w * h))) * quality;
+    renderer.setPixelRatio(capture ? 1 : Math.max(0.6, dpr));
     renderer.setSize(w, h, false);
     const aspect = w / h;
     // siempre al menos 38° de ancho de vista, para que en el móvil se vea la capilla
@@ -514,13 +520,27 @@ async function start() {
     if (!rendered) { rendered = true; root.classList.add("escena-lista"); }
   }
 
+  // Si el equipo no llega a moverlo con fluidez, se baja el detalle (hasta dos veces)
+  let slowFrames = 0, sampled = 0, downgrades = 0;
+  function watchSpeed(interval) {
+    if (downgrades >= 2 || time < 1.5) return;
+    sampled++;
+    if (interval > minFrame * 1.6) slowFrames++;
+    if (sampled >= 90) {
+      if (slowFrames > 45) { downgrades++; quality *= 0.72; resize(); }
+      sampled = 0; slowFrames = 0;
+    }
+  }
+
   function loop(t) {
     raf = requestAnimationFrame(loop);
     if (t - last < minFrame - 1) return;
-    const dt = Math.min((t - last) / 1000, 0.1);
+    const interval = t - last;
+    const dt = Math.min(interval / 1000, 0.1);
     last = t;
     step(dt);
     draw();
+    watchSpeed(interval);
   }
 
   function requestRender() {

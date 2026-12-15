@@ -43,12 +43,37 @@ jobs:
       - name: Copiar la web a la app
         run: npx cap sync android
 
+      # Cada compilación lleva un número mayor, para que Android la acepte como actualización
+      - name: Poner número de versión
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode $((100 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"0.6.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      # Con la firma guardada en los secretos del repositorio se hace la versión final
+      # (más ligera, y se actualiza sin desinstalar). Sin ella, una versión de prueba.
       - name: Compilar APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          FIRMA_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FIRMA_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FIRMA_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$FIRMA_BASE64" ]; then
+            echo "$FIRMA_BASE64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/firma.jks" \
+              -Pandroid.injected.signing.store.password="$FIRMA_CLAVE" \
+              -Pandroid.injected.signing.key.alias="$FIRMA_ALIAS" \
+              -Pandroid.injected.signing.key.password="$FIRMA_CLAVE"
+            cp app/build/outputs/apk/release/app-release.apk ../app.apk
+            rm -f "$RUNNER_TEMP/firma.jks"
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../app.apk
+          fi
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "mi-radio-${GITHUB_REF_NAME//\//-}.apk"
+        run: mv app.apk "mi-radio-${GITHUB_REF_NAME//\//-}.apk"
 
       - uses: actions/upload-artifact@v7
         with:
