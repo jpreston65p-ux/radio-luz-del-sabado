@@ -120,9 +120,14 @@ button { font: inherit; }
 .hero-fondo {
   position: absolute; inset: 0; z-index: -1;
   background: #5E3460 url("../img/atardecer-ancho.jpg") 58% 50% / cover no-repeat;
+  background-image: image-set(url("../img/atardecer-ancho.webp") type("image/webp"), url("../img/atardecer-ancho.jpg") type("image/jpeg"));
 }
 @media (max-aspect-ratio: 4/5) {
-  .hero-fondo { background-image: url("../img/atardecer-alto.jpg"); background-position: 50% 50%; }
+  .hero-fondo {
+    background-image: url("../img/atardecer-alto.jpg");
+    background-image: image-set(url("../img/atardecer-alto.webp") type("image/webp"), url("../img/atardecer-alto.jpg") type("image/jpeg"));
+    background-position: 50% 50%;
+  }
 }
 .hero-fondo canvas {
   position: absolute; inset: 0;

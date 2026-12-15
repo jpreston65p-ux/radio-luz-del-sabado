@@ -62,6 +62,7 @@
   let watchdog = null;
   let selectedDay = new Date().getDay();
   let casterPlaying = false;
+  let offCount = 0, failCount = 0;
 
   // ---------- Android (Capacitor): controles en la notificación y audio en segundo plano ----------
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -423,17 +424,27 @@
       el.listenLabel.textContent = "Pulsa PLAY para escuchar en vivo";
       return;
     }
-    let live = false;
+    let live = false, answered = false;
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
+      const t = setTimeout(() => ctrl.abort(), 12000);
       const res = await fetch(`https://${caster.server}/admin/publicstats.json`, { cache: "no-store", signal: ctrl.signal });
-      clearTimeout(t);
       const text = await res.text();
+      clearTimeout(t);
+      answered = res.ok;
       live = res.ok && text.includes(`"${caster.mount}"`);
-    } catch (_) { live = false; } // servidor apagado o sin conexión
+    } catch (_) { live = false; } // servidor apagado, o internet lento o cortado
+    // Con internet malo una consulta puede fallar aunque la radio siga sonando:
+    // solo se da por apagada tras dos respuestas seguidas, o tres fallos seguidos
+    if (live) { offCount = 0; failCount = 0; }
+    else if (answered) offCount++;
+    else failCount++;
+    if (!live && offCount < 2 && failCount < 3 && el.root.dataset.live === "on") {
+      if (!answered) setTimeout(checkCasterLive, 8000);
+      return;
+    }
     el.root.dataset.live = live ? "on" : "off";
-    if (!live && casterPlaying) { casterPlaying = false; setState("idle"); }
+    if (!live && casterPlaying && offCount >= 2) { casterPlaying = false; setState("idle"); }
     if (!casterPlaying) {
       el.listenLabel.textContent = live ? "En vivo. Pulsa el botón para escuchar" : "Fuera del aire en este momento";
     }
@@ -666,8 +677,29 @@
     }));
   }
 
-  // Modo sin conexión para la interfaz (solo en la web, no en la APK)
+  // El paisaje 3D se carga después del botón de la radio, para que la radio tenga prioridad.
+  // Con internet muy lento (2G) o con «ahorro de datos», se queda la foto del atardecer.
+  function loadScene() {
+    const c = navigator.connection;
+    const slow = !isNative && c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""));
+    if (slow || !document.getElementById("escena")) return;
+    let started = false;
+    const go = () => {
+      if (started) return;
+      started = true;
+      import("./escena.js").catch(() => el.root.classList.add("sin-3d"));
+    };
+    if (isNative) { go(); return; }   // en la APK el paisaje va dentro de la app: no gasta datos
+    const soon = () => ("requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 500));
+    if (document.readyState === "complete") soon(); else window.addEventListener("load", soon, { once: true });
+    setTimeout(go, 9000);   // si Caster.fm tarda mucho en cargar, no se espera más
+  }
+  loadScene();
+
+  // Modo sin conexión para la interfaz (solo en la web, no en la APK).
+  // Se activa al terminar de cargar, para no competir con la radio en la primera visita.
   if ("serviceWorker" in navigator && !isNative && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    const register = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (document.readyState === "complete") register(); else window.addEventListener("load", register, { once: true });
   }
 })();

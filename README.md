@@ -41,7 +41,7 @@ Mixxx ya está instalado en tu computador. Búscalo en el menú de aplicaciones 
 2. Elige la conexión **«Caster.fm (internet)»** (ya creada) y escribe tu contraseña:
    - Tipo: **Icecast 2**
    - Servidor, puerto, montaje y usuario: ya puestos
-   - Formato: **MP3**, 96 kbps (el máximo del plan gratis)
+   - Formato: **MP3**, 64 kbps. Así se escucha sin cortes aunque el oyente tenga internet malo. Con buena señal en todos lados puedes subirlo a 96 kbps (el máximo del plan gratis).
 3. Acepta y activa **Opciones → Activar transmisión en vivo** (atajo `Ctrl+L`). El icono de transmisión se pone verde cuando estás al aire.
 
 **c) Qué transmitir.**
