@@ -290,10 +290,15 @@
 
   // ---------- compartir ----------
   function setupShare() {
-    const url = location.origin + location.pathname;
+    const url = config.siteUrl || (location.origin + location.pathname);
+    const NativeShare = isNative && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("Share") : null;
     const text = `Escucha ${config.name || "la radio"}, radio cristiana en vivo:`;
     el.waShare.href = `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`;
     el.share.addEventListener("click", async () => {
+      if (NativeShare) {
+        try { await NativeShare.share({ title: config.name, text, url, dialogTitle: "Compartir la radio" }); } catch (_) { /* cancelado */ }
+        return;
+      }
       if (navigator.share) {
         try { await navigator.share({ title: config.name, text, url }); } catch (_) { /* cancelado */ }
         return;
@@ -578,10 +583,18 @@
     if (e.code === "Space" && !e.target.closest("button, input, textarea, a")) { e.preventDefault(); toggle(); }
   });
 
+  // El sonido de Caster.fm sale de su reproductor: para cortarlo se vuelve a cargar
+  function stopCaster() {
+    const frame = el.caster.querySelector("iframe");
+    if (frame) frame.src = frame.src;
+    casterPlaying = false;
+    setState("paused");
+  }
+
   const actions = {
-    play: () => { if (!wantPlaying) toggle(); },
-    pause: () => { if (wantPlaying) stop(); },
-    stop: () => { if (wantPlaying) stop(); },
+    play: () => { if (!useCaster && !wantPlaying) toggle(); },
+    pause: () => { if (useCaster) { if (casterPlaying) stopCaster(); } else if (wantPlaying) stop(); },
+    stop: () => { if (useCaster) { if (casterPlaying) stopCaster(); } else if (wantPlaying) stop(); },
   };
   if ("mediaSession" in navigator) {
     Object.entries(actions).forEach(([a, fn]) => {

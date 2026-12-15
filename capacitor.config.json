@@ -5,5 +5,17 @@
   "backgroundColor": "#1A111D",
   "android": {
     "allowMixedContent": false
+  },
+  "server": {
+    "allowNavigation": [
+      "widgets.cloud.caster.fm",
+      "cdn.cloud.caster.fm"
+    ]
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

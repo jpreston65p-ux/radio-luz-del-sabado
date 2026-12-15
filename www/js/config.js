@@ -11,6 +11,9 @@ window.RADIO_CONFIG = {
   // Frase corta debajo del nombre
   tagline: "Radio cristiana de la Iglesia de Dios (Séptimo Día)",
 
+  // Dirección pública de la página (la que se comparte desde la app de Android)
+  siteUrl: "https://jpreston65p-ux.github.io/radio-luz-del-sabado/",
+
   // Caster.fm, plan gratis: la radio suena con el reproductor oficial de Caster.fm
   // (el plan gratis no da dirección directa). Datos del panel de Caster.fm → Widgets.
   caster: {
